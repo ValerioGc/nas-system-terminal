@@ -123,17 +123,32 @@ async fn static_file_blocks_api_and_traversal_and_serves_known_mime_types() {
         launcher: PathBuf::from("/no/launcher.sock"),
     });
 
-    let api = static_file(state.clone(), "/api/entries".parse().unwrap()).await;
+    let api = static_file(
+        state.clone(),
+        "/api/entries".parse().unwrap(),
+        HeaderMap::new(),
+    )
+    .await;
     assert_eq!(api.status(), StatusCode::NOT_FOUND);
-    let api_root = static_file(state.clone(), "/api".parse().unwrap()).await;
+    let api_root = static_file(state.clone(), "/api".parse().unwrap(), HeaderMap::new()).await;
     assert_eq!(api_root.status(), StatusCode::NOT_FOUND);
-    let traversal = static_file(state.clone(), "/../secret".parse().unwrap()).await;
+    let traversal = static_file(
+        state.clone(),
+        "/../secret".parse().unwrap(),
+        HeaderMap::new(),
+    )
+    .await;
     assert_eq!(traversal.status(), StatusCode::BAD_REQUEST);
-    let home = static_file(state.clone(), "/".parse().unwrap()).await;
+    let home = static_file(state.clone(), "/".parse().unwrap(), HeaderMap::new()).await;
     assert_eq!(home.headers()[header::CACHE_CONTROL], "no-cache");
     fs::create_dir_all(dir.join("assets")).unwrap();
     fs::write(dir.join("assets/index-abc.js"), "script").unwrap();
-    let asset = static_file(state.clone(), "/assets/index-abc.js".parse().unwrap()).await;
+    let asset = static_file(
+        state.clone(),
+        "/assets/index-abc.js".parse().unwrap(),
+        HeaderMap::new(),
+    )
+    .await;
     assert_eq!(
         asset.headers()[header::CACHE_CONTROL],
         "public, max-age=31536000, immutable"
@@ -146,12 +161,12 @@ async fn static_file_blocks_api_and_traversal_and_serves_known_mime_types() {
         to_bytes(home.into_body(), usize::MAX).await.unwrap(),
         "home"
     );
-    let js = static_file(state.clone(), "/app.js".parse().unwrap()).await;
+    let js = static_file(state.clone(), "/app.js".parse().unwrap(), HeaderMap::new()).await;
     assert_eq!(
         js.headers()[header::CONTENT_TYPE],
         "text/javascript; charset=utf-8"
     );
-    let missing = static_file(state, "/missing.bin".parse().unwrap()).await;
+    let missing = static_file(state, "/missing.bin".parse().unwrap(), HeaderMap::new()).await;
     assert_eq!(missing.status(), StatusCode::NOT_FOUND);
     fs::remove_dir_all(dir).unwrap();
 }
@@ -167,6 +182,7 @@ async fn static_file_uses_fallback_mime_for_unknown_extensions() {
             launcher: PathBuf::from("/no/launcher.sock"),
         }),
         "/data.bin".parse().unwrap(),
+        HeaderMap::new(),
     )
     .await;
     assert_eq!(
