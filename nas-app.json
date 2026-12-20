@@ -3,7 +3,7 @@
   "app": {
     "id": "nas-system-terminal",
     "name": "Terminal",
-    "version": "0.9.3",
+    "version": "0.9.4",
     "icon": "icon.svg",
     "category": "system",
     "system": true

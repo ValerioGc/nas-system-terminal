@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.4]
+
+### Added
+
+- Update nas-app-core to v0.2.0 and modify static file handling in axum.
+
 ## [0.9.3]
 
 ### Added
