@@ -32,14 +32,17 @@ test.beforeEach(async ({ page }) => {
       readyState = 0;
       onopen: (() => void) | null = null;
       onmessage: ((event: MessageEvent<string>) => void) | null = null;
-      constructor() {
+      constructor(url: string) {
+        const line = url.includes('performance')
+          ? 'performance tracing started'
+          : 'Started nas-os.service.';
         queueMicrotask(() => {
           if (this.readyState === 2) {
             return;
           }
           this.readyState = 1;
           this.onopen?.();
-          this.onmessage?.(new MessageEvent('message', { data: 'Started nas-os.service.' }));
+          this.onmessage?.(new MessageEvent('message', { data: line }));
         });
       }
       close() {
@@ -66,6 +69,11 @@ test('renders the interactive console, sends keys and keeps the shell across tab
   await page.getByTestId('terminal_view_log').click();
   await expect(page.getByTestId('terminal_log')).toContainText('Started nas-os.service.');
   await expect(consolePanel).toBeHidden();
+  await page.getByTestId('terminal_view_performance').click();
+  await expect(page.getByTestId('terminal_performance')).toContainText(
+    'performance tracing started',
+  );
+  await expect(page.getByTestId('terminal_performance')).not.toContainText('Started nas-os');
   await page.getByTestId('terminal_view_console').click();
   await expect(consolePanel).toBeVisible();
   await expect(consolePanel).toContainText('/tmp');

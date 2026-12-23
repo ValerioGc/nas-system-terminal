@@ -2,7 +2,7 @@
 
 Identity: `nas-system-terminal`, UI protocol 1, system category. The package contains `nas-app.json`, `icon.svg`, `bin/nas-system-terminal-axum` and the built interface under `dist/`.
 
-The launcher supplies theme, palette, locale and visibility through the `nas-base-app` bridge. The HTTP backend listens on the Unix socket passed through `--listen` or `NAS_APP_SOCKET`; the packaged manifest declares `/run/nas-os/apps/nas-system-terminal.sock`. It serves `/health`, static interface assets, the WebSocket endpoint `/api/terminal/session`, journal SSE at `/api/terminal/log`, and GET/PUT appearance settings at `/api/settings/terminal`.
+The launcher supplies theme, palette, locale and visibility through the `nas-base-app` bridge. The HTTP backend listens on the Unix socket passed through `--listen` or `NAS_APP_SOCKET`; the packaged manifest declares `/run/nas-os/apps/nas-system-terminal.sock`. It serves `/health`, static interface assets, the WebSocket endpoint `/api/terminal/session`, journal SSE at `/api/terminal/log` and, for the performance tracing, at `/api/terminal/performance-log`, and GET/PUT appearance settings at `/api/settings/terminal`.
 
 The app checks Unix peer credentials before accepting HTTP connections: root, the owner of the socket directory and the owner of the socket file are admitted. Journal and appearance requests are forwarded to `/run/nas-os/launcher/apps.sock`, overridable through `NAS_LAUNCHER_SOCKET`. The launcher identifies the application by its cgroup and restricts these routes to `nas-system-terminal`.
 

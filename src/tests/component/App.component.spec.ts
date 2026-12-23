@@ -100,6 +100,31 @@ it('switches to the journal without replacing the shell and reconnects/clears th
   wrapper.unmount();
 });
 
+it('shows the journal of the performance tracing in its own view after the system log', async () => {
+  const wrapper = mount(App, { attachTo: document.body });
+  await flushPromises();
+  expect(wrapper.findAll('[data-testid^="terminal_view_"]').map((item) => item.text())).toEqual([
+    'Console',
+    'System log',
+    'Performance',
+  ]);
+  await wrapper.get('[data-testid="terminal_view_log"]').trigger('click');
+  await wrapper.get('[data-testid="terminal_view_performance"]').trigger('click');
+  const performance = FakeEventSource.last!;
+  expect(performance.url).toBe('api/terminal/performance-log');
+  expect(wrapper.get('[data-testid="terminal_performance"]').text()).toContain(
+    'Waiting for the performance log.',
+  );
+  performance.connect();
+  performance.print('performance tracing started');
+  await flushPromises();
+  expect(wrapper.get('[data-testid="terminal_performance"]').text()).toContain(
+    'performance tracing started',
+  );
+  expect(wrapper.find('[data-testid="terminal_log"]').exists()).toBe(false);
+  wrapper.unmount();
+});
+
 it('shows settings failures outside the modal', async () => {
   vi.mocked(request).mockRejectedValueOnce(new Error('offline'));
   const wrapper = mount(App);

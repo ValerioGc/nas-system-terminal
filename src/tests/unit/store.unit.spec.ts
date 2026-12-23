@@ -122,4 +122,21 @@ describe('interactive terminal store', () => {
     expect(terminal.log).toEqual([]);
     expect(FakeEventSource.last?.closed).toBe(true);
   });
+
+  it('follows the journal of the performance tracing from empty, and again on reconnecting', () => {
+    const terminal = useTerminalStore();
+    terminal.followLog();
+    FakeEventSource.last!.print('system line');
+    expect(terminal.log).toHaveLength(1);
+
+    terminal.followLog('performance');
+    const performance = FakeEventSource.last!;
+    expect(performance.url).toBe('api/terminal/performance-log');
+    expect(terminal.logSource).toBe('performance');
+    expect(terminal.log).toEqual([]);
+    performance.print('alert cpu on smbd, 95% against 80%');
+    terminal.followLog();
+    expect(FakeEventSource.last?.url).toBe('api/terminal/performance-log');
+    expect(terminal.log).toHaveLength(1);
+  });
 });

@@ -2,10 +2,13 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { request } from '@/services/api';
 import { failureMessage } from '@/services/failureMessage';
-import type { TerminalConnection, TerminalEntry, TerminalSettings } from '@/types';
+import type { LogSource, TerminalConnection, TerminalEntry, TerminalSettings } from '@/types';
 
 const SESSION_URL = 'api/terminal/session';
-const LOG_URL = 'api/terminal/log';
+const LOG_URLS: Record<LogSource, string> = {
+  system: 'api/terminal/log',
+  performance: 'api/terminal/performance-log',
+};
 const SETTINGS_PATH = '/settings/terminal';
 
 export const MAX_LINES = 2000;
@@ -24,18 +27,24 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
   const log = ref<TerminalEntry[]>([]);
   const logReceived = ref(0);
   const logConnection = ref<TerminalConnection>('closed');
+  const logSource = ref<LogSource>('system');
   const settings = ref<TerminalSettings | null>(null);
   const saving = ref(false);
   const error = ref('');
   let socket: WebSocket | null = null;
   let output: ((data: Uint8Array) => void) | null = null;
   let size = { cols: 80, rows: 24 };
-  let logSource: EventSource | null = null;
+  let logStream: EventSource | null = null;
 
-  function followLog() {
+  /** Follows one journal, the one followed last by default; another one starts from empty. */
+  function followLog(source: LogSource = logSource.value) {
     stopLog();
+    if (source !== logSource.value) {
+      log.value = [];
+      logSource.value = source;
+    }
     logConnection.value = 'connecting';
-    const stream = new EventSource(LOG_URL);
+    const stream = new EventSource(LOG_URLS[source]);
     stream.onopen = () => {
       logConnection.value = 'open';
     };
@@ -46,12 +55,12 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
     stream.onerror = () => {
       logConnection.value = stream.readyState === EventSource.CLOSED ? 'closed' : 'connecting';
     };
-    logSource = stream;
+    logStream = stream;
   }
 
   function stopLog() {
-    logSource?.close();
-    logSource = null;
+    logStream?.close();
+    logStream = null;
     logConnection.value = 'closed';
   }
 
@@ -143,6 +152,7 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
     log,
     logReceived,
     logConnection,
+    logSource,
     settings,
     saving,
     error,

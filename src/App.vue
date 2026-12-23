@@ -21,17 +21,18 @@ const shell = createNasShell();
 
 useNasLauncherContext({ shell, onLocaleChange: setLocale });
 
-type View = 'console' | 'log';
+type View = 'console' | 'log' | 'performance';
 
 const VIEWS: { value: View; label: string }[] = [
   { value: 'console', label: 'terminalConsole' },
   { value: 'log', label: 'terminalLog' },
+  { value: 'performance', label: 'terminalPerformance' },
 ];
 
 const terminal = useTerminalStore();
 const settingsOpen = ref(false);
 const view = ref<View>('console');
-const onLog = computed(() => view.value === 'log');
+const onLog = computed(() => view.value !== 'console');
 const connection = computed(() => (onLog.value ? terminal.logConnection : terminal.connection));
 const connectionIcons = {
   connecting: connectingIcon,
@@ -65,13 +66,13 @@ const surface = computed(() => {
     : {};
 });
 
-watch(onLog, async (following) => {
-  if (following) {
-    terminal.followLog();
-  } else {
+watch(view, async (shown) => {
+  if (shown === 'console') {
     terminal.stopLog();
     await nextTick();
     consolePanel.value?.focus();
+  } else {
+    terminal.followLog(shown === 'performance' ? 'performance' : 'system');
   }
 });
 
@@ -155,12 +156,20 @@ onBeforeUnmount(() => {
       </p>
 
       <OutputPanel
-        v-if="onLog"
+        v-if="view === 'log'"
         :lines="terminal.log"
         :received="terminal.logReceived"
         :waiting="t('terminalLogWaiting')"
         :label="t('terminalLog')"
         testid="terminal_log"
+      />
+      <OutputPanel
+        v-else-if="view === 'performance'"
+        :lines="terminal.log"
+        :received="terminal.logReceived"
+        :waiting="t('terminalPerformanceWaiting')"
+        :label="t('terminalPerformance')"
+        testid="terminal_performance"
       />
       <TerminalConsole v-show="!onLog" ref="console" />
 
