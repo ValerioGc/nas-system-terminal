@@ -5,6 +5,9 @@ import { t } from '@/i18n';
 interface Option {
   value: T;
   label: string;
+  disabled?: boolean;
+  /** The reason the option is disabled, as its tooltip. */
+  hint?: string;
 }
 
 interface Props {
@@ -27,6 +30,8 @@ const model = defineModel<T>({ required: true });
       type="button"
       class="common_segmented_option"
       :aria-pressed="model === option.value"
+      :disabled="option.disabled"
+      :title="option.hint && t(option.hint)"
       :data-testid="testid && `${testid}_${option.value}`"
       @click="model = option.value"
     >
@@ -56,6 +61,11 @@ const model = defineModel<T>({ required: true });
       border-color: var(--accent);
       background: var(--surface);
       color: var(--accent);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
   }
 }

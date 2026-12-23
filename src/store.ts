@@ -10,6 +10,7 @@ const LOG_URLS: Record<LogSource, string> = {
   performance: 'api/terminal/performance-log',
 };
 const SETTINGS_PATH = '/settings/terminal';
+const TRACING_PATH = '/terminal/performance';
 
 export const MAX_LINES = 2000;
 
@@ -29,6 +30,8 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
   const logConnection = ref<TerminalConnection>('closed');
   const logSource = ref<LogSource>('system');
   const settings = ref<TerminalSettings | null>(null);
+  /** The performance tracing is on, so its journal has something to show. */
+  const tracing = ref(false);
   const saving = ref(false);
   const error = ref('');
   let socket: WebSocket | null = null;
@@ -122,6 +125,15 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
     received.value = 0;
   }
 
+  /** Without an answer the tracing counts as off, like a launcher that cannot run it. */
+  async function loadTracing() {
+    try {
+      tracing.value = (await request<{ enabled: boolean }>(TRACING_PATH)).enabled === true;
+    } catch {
+      tracing.value = false;
+    }
+  }
+
   async function loadSettings() {
     try {
       settings.value = await request<TerminalSettings>(SETTINGS_PATH);
@@ -154,6 +166,7 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
     logConnection,
     logSource,
     settings,
+    tracing,
     saving,
     error,
     connect,
@@ -165,6 +178,7 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
     followLog,
     stopLog,
     clearLog,
+    loadTracing,
     loadSettings,
     saveSettings,
   };

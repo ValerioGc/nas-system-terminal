@@ -138,6 +138,7 @@ async fn run(
         .route("/api/terminal/session", get(terminal::open))
         .route("/api/terminal/log", get(terminal))
         .route("/api/terminal/performance-log", get(terminal))
+        .route("/api/terminal/performance", get(terminal))
         .route("/api/settings/terminal", get(terminal).put(terminal))
         .fallback(get(static_file))
         .with_state(state);

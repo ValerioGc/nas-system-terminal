@@ -8,13 +8,24 @@ import { setLocale } from '@/i18n';
 import { FakeEventSource, FakeWebSocket, FakeTerminal, settings } from '../fixtures';
 
 vi.mock('@/services/api', () => ({ request: vi.fn() }));
+
+let tracing = true;
+
 beforeEach(() => {
   setActivePinia(createPinia());
   setLocale('en');
   vi.stubGlobal('EventSource', FakeEventSource);
   vi.stubGlobal('WebSocket', FakeWebSocket);
   FakeEventSource.opened.clear();
-  vi.mocked(request).mockReset().mockResolvedValue(settings);
+  tracing = true;
+  vi.mocked(request)
+    .mockReset()
+    .mockImplementation(
+      async (path) =>
+        (path === '/terminal/performance'
+          ? { enabled: tracing, running: tracing }
+          : settings) as never,
+    );
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -113,7 +124,7 @@ it('shows the journal of the performance tracing in its own view after the syste
   const performance = FakeEventSource.last!;
   expect(performance.url).toBe('api/terminal/performance-log');
   expect(wrapper.get('[data-testid="terminal_performance"]').text()).toContain(
-    'Waiting for the performance log.',
+    'Waiting for the performance log',
   );
   performance.connect();
   performance.print('performance tracing started');
@@ -123,6 +134,39 @@ it('shows the journal of the performance tracing in its own view after the syste
   );
   expect(wrapper.find('[data-testid="terminal_log"]').exists()).toBe(false);
   wrapper.unmount();
+});
+
+it('disables the performance view while the tracing is off and leaves it when the tracing stops', async () => {
+  vi.useFakeTimers();
+  const wrapper = mount(App, { attachTo: document.body });
+  await flushPromises();
+  const performance = wrapper.get('[data-testid="terminal_view_performance"]');
+  expect(performance.attributes('disabled')).toBeUndefined();
+  expect(performance.attributes('title')).toBeUndefined();
+
+  await wrapper.get('[data-testid="terminal_view_performance"]').trigger('click');
+  expect(wrapper.find('[data-testid="terminal_performance"]').exists()).toBe(true);
+
+  tracing = false;
+  await vi.advanceTimersByTimeAsync(15000);
+  await flushPromises();
+  expect(performance.attributes('disabled')).toBeDefined();
+  expect(performance.attributes('title')).toBe(
+    'Available while the performance tracing is on in the System monitor',
+  );
+  expect(wrapper.find('[data-testid="terminal_performance"]').exists()).toBe(false);
+  expect(wrapper.get('[data-testid="terminal_view_log"]').attributes('aria-pressed')).toBe('true');
+  expect(FakeEventSource.last!.url).toBe('api/terminal/log');
+
+  tracing = true;
+  window.dispatchEvent(new Event('focus'));
+  await flushPromises();
+  expect(performance.attributes('disabled')).toBeUndefined();
+  wrapper.unmount();
+  vi.mocked(request).mockClear();
+  await vi.advanceTimersByTimeAsync(15000);
+  expect(request).not.toHaveBeenCalled();
+  vi.useRealTimers();
 });
 
 it('shows settings failures outside the modal', async () => {

@@ -101,6 +101,19 @@ describe('interactive terminal store', () => {
     expect(terminal.error).toBe('offline');
   });
 
+  it('follows whether the performance tracing is on, and counts it off without an answer', async () => {
+    const terminal = useTerminalStore();
+    expect(terminal.tracing).toBe(false);
+    vi.mocked(request).mockResolvedValueOnce({ enabled: true, running: true });
+    await terminal.loadTracing();
+    expect(request).toHaveBeenLastCalledWith('/terminal/performance');
+    expect(terminal.tracing).toBe(true);
+    vi.mocked(request).mockRejectedValueOnce(new Error('offline'));
+    await terminal.loadTracing();
+    expect(terminal.tracing).toBe(false);
+    expect(terminal.error).toBe('');
+  });
+
   it('keeps the journal bounded, follows its connection and closes the stream', () => {
     const terminal = useTerminalStore();
     terminal.followLog();

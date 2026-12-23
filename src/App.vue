@@ -29,9 +29,20 @@ const VIEWS: { value: View; label: string }[] = [
   { value: 'performance', label: 'terminalPerformance' },
 ];
 
+/** The tracing can be turned on or off from the System Monitor at any time. */
+const TRACING_MS = 15000;
+
 const terminal = useTerminalStore();
 const settingsOpen = ref(false);
 const view = ref<View>('console');
+const views = computed(() =>
+  VIEWS.map((option) =>
+    option.value === 'performance' && !terminal.tracing
+      ? { ...option, disabled: true, hint: 'terminalPerformanceOff' }
+      : option,
+  ),
+);
+let tracingTimer: number | undefined;
 const onLog = computed(() => view.value !== 'console');
 const connection = computed(() => (onLog.value ? terminal.logConnection : terminal.connection));
 const connectionIcons = {
@@ -76,6 +87,16 @@ watch(view, async (shown) => {
   }
 });
 
+// The journal of a tracing turned off stops growing, so the view goes back to the system log.
+watch(
+  () => terminal.tracing,
+  (on) => {
+    if (!on && view.value === 'performance') {
+      view.value = 'log';
+    }
+  },
+);
+
 function reconnect() {
   if (onLog.value) {
     terminal.followLog();
@@ -92,12 +113,25 @@ function clear() {
   }
 }
 
+function followTracing() {
+  if (!document.hidden) {
+    void terminal.loadTracing();
+  }
+}
+
 onMounted(() => {
   terminal.loadSettings();
+  void terminal.loadTracing();
+  tracingTimer = window.setInterval(followTracing, TRACING_MS);
+  window.addEventListener('focus', followTracing);
+  document.addEventListener('visibilitychange', followTracing);
 });
 
 onBeforeUnmount(() => {
   terminal.stopLog();
+  window.clearInterval(tracingTimer);
+  window.removeEventListener('focus', followTracing);
+  document.removeEventListener('visibilitychange', followTracing);
 });
 
 </script>
@@ -108,7 +142,7 @@ onBeforeUnmount(() => {
       <div class="app_toolbar">
         <CommonSegmented
           v-model="view"
-          :options="VIEWS"
+          :options="views"
           :label="t('systemTerminal')"
           testid="terminal_view"
         />

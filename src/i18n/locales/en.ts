@@ -21,6 +21,6 @@ export default {
   terminalLog: 'System log',
   terminalLogWaiting: 'Waiting for the system log',
   terminalPerformance: 'Performance',
-  terminalPerformanceWaiting:
-    'Waiting for the performance log. The tracing is turned on from the Performance section of the System monitor.',
+  terminalPerformanceWaiting: 'Waiting for the performance log',
+  terminalPerformanceOff: 'Available while the performance tracing is on in the System monitor',
 } as const;

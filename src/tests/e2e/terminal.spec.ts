@@ -3,6 +3,9 @@ import { settings } from '../fixtures';
 
 test.beforeEach(async ({ page }) => {
   let appearance = { ...settings };
+  await page.route('**/api/terminal/performance', (route) =>
+    route.fulfill({ json: { enabled: true, running: true } }),
+  );
   await page.route('**/api/settings/terminal', async (route) => {
     if (route.request().method() === 'PUT') {
       appearance = route.request().postDataJSON();
@@ -84,6 +87,20 @@ test('renders the interactive console, sends keys and keeps the shell across tab
     .toBeGreaterThan(500);
   await page.getByTestId('terminal_clear').click();
   await expect(consolePanel).not.toContainText('/tmp');
+});
+
+test('keeps the performance view disabled while the tracing is off', async ({ page }) => {
+  await page.route('**/api/terminal/performance', (route) =>
+    route.fulfill({ json: { enabled: false, running: false } }),
+  );
+  await page.goto('/?lang=en');
+  const performance = page.getByTestId('terminal_view_performance');
+  await expect(performance).toBeDisabled();
+  await expect(performance).toHaveAttribute(
+    'title',
+    'Available while the performance tracing is on in the System monitor',
+  );
+  await expect(page.getByTestId('terminal_view_log')).toBeEnabled();
 });
 
 test('keeps decimal appearance settings and closes the shared modal with Escape', async ({

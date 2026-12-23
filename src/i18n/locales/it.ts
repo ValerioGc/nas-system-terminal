@@ -21,6 +21,7 @@ export default {
   terminalLog: 'Log di sistema',
   terminalLogWaiting: 'In attesa del log di sistema',
   terminalPerformance: 'Prestazioni',
-  terminalPerformanceWaiting:
-    'In attesa del log delle prestazioni. Il tracciamento si attiva dalla sezione Prestazioni del Monitor sistema.',
+  terminalPerformanceWaiting: 'In attesa del log delle prestazioni',
+  terminalPerformanceOff:
+    'Disponibile con il tracciamento delle prestazioni attivo nel Monitor sistema',
 } as const;
