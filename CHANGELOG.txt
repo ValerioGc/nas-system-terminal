@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.7]
+
+### Added
+
+- Add performance tracing functionality and update related UI components.
+
 ## [0.9.6]
 
 ### Added
