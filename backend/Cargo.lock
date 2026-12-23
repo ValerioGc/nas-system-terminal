@@ -347,7 +347,7 @@ dependencies = [
 
 [[package]]
 name = "nas-system-terminal-axum"
-version = "0.9.5"
+version = "0.9.6"
 dependencies = [
  "axum",
  "hyper",

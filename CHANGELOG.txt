@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.6]
+
+### Added
+
+- Add performance tracing log view and related API endpoints.
+
 ## [0.9.5]
 
 ### Changed
