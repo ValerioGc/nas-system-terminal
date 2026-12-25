@@ -32,7 +32,6 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
   const logConnection = ref<TerminalConnection>('closed');
   const logSource = ref<LogSource>('system');
   const settings = ref<TerminalSettings | null>(null);
-  /** The performance tracing is on, so its journal has something to show. */
   const tracing = ref(false);
   const saving = ref(false);
   const error = ref('');
@@ -42,7 +41,7 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
   let logStream: EventSource | null = null;
   let tracingCheck: number | undefined;
 
-  /** Follows one journal, the one followed last by default; another one starts from empty. */
+  /** The one followed last by default. Another one starts from empty. */
   function followLog(source: LogSource = logSource.value) {
     stopLog();
     if (source !== logSource.value) {

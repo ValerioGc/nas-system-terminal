@@ -13,5 +13,4 @@ export interface TerminalEntry {
   text: string;
 }
 
-/** The journal shown in a log view, the system one or that of the performance tracing. */
 export type LogSource = 'system' | 'performance';

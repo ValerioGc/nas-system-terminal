@@ -91,7 +91,7 @@ watch(view, async (shown, left) => {
   }
 });
 
-// The journal of a tracing turned off stops growing, so the view goes back to the one shown before.
+// The journal of a tracing turned off stops growing, so the view goes back to the previous one.
 watch(
   () => terminal.tracing,
   (on) => {
