@@ -11,6 +11,8 @@ const LOG_URLS: Record<LogSource, string> = {
 };
 const SETTINGS_PATH = '/settings/terminal';
 const TRACING_PATH = '/terminal/performance';
+/** Turning the tracing off writes its stop in its own journal, so a new line there is checked. */
+const TRACING_CHECK_MS = 1000;
 
 export const MAX_LINES = 2000;
 
@@ -38,6 +40,7 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
   let output: ((data: Uint8Array) => void) | null = null;
   let size = { cols: 80, rows: 24 };
   let logStream: EventSource | null = null;
+  let tracingCheck: number | undefined;
 
   /** Follows one journal, the one followed last by default; another one starts from empty. */
   function followLog(source: LogSource = logSource.value) {
@@ -54,6 +57,9 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
     stream.onmessage = (event: MessageEvent<string>) => {
       append(log.value, { text: event.data });
       logReceived.value += 1;
+      if (source === 'performance') {
+        checkTracingSoon();
+      }
     };
     stream.onerror = () => {
       logConnection.value = stream.readyState === EventSource.CLOSED ? 'closed' : 'connecting';
@@ -61,7 +67,16 @@ export const useTerminalStore = defineStore('nas-system-terminal', () => {
     logStream = stream;
   }
 
+  function checkTracingSoon() {
+    tracingCheck ??= window.setTimeout(() => {
+      tracingCheck = undefined;
+      void loadTracing();
+    }, TRACING_CHECK_MS);
+  }
+
   function stopLog() {
+    window.clearTimeout(tracingCheck);
+    tracingCheck = undefined;
     logStream?.close();
     logStream = null;
     logConnection.value = 'closed';

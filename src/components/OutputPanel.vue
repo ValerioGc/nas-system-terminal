@@ -36,7 +36,7 @@ watch(
 <template>
   <div
     ref="panel"
-    class="terminal_output"
+    class="terminal_output nas_selectable"
     role="log"
     :aria-label="props.label"
     :data-testid="props.testid"

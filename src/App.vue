@@ -35,6 +35,7 @@ const TRACING_MS = 15000;
 const terminal = useTerminalStore();
 const settingsOpen = ref(false);
 const view = ref<View>('console');
+let before: View = 'console';
 const views = computed(() =>
   VIEWS.map((option) =>
     option.value === 'performance' && !terminal.tracing
@@ -77,7 +78,10 @@ const surface = computed(() => {
     : {};
 });
 
-watch(view, async (shown) => {
+watch(view, async (shown, left) => {
+  if (shown === 'performance') {
+    before = left;
+  }
   if (shown === 'console') {
     terminal.stopLog();
     await nextTick();
@@ -87,12 +91,12 @@ watch(view, async (shown) => {
   }
 });
 
-// The journal of a tracing turned off stops growing, so the view goes back to the system log.
+// The journal of a tracing turned off stops growing, so the view goes back to the one shown before.
 watch(
   () => terminal.tracing,
   (on) => {
     if (!on && view.value === 'performance') {
-      view.value = 'log';
+      view.value = before;
     }
   },
 );

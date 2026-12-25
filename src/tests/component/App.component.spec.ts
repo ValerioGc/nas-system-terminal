@@ -136,7 +136,7 @@ it('shows the journal of the performance tracing in its own view after the syste
   wrapper.unmount();
 });
 
-it('disables the performance view while the tracing is off and leaves it when the tracing stops', async () => {
+it('disables the performance view while the tracing is off and goes back to the view shown before', async () => {
   vi.useFakeTimers();
   const wrapper = mount(App, { attachTo: document.body });
   await flushPromises();
@@ -155,8 +155,10 @@ it('disables the performance view while the tracing is off and leaves it when th
     'Available while the performance tracing is on in the System monitor',
   );
   expect(wrapper.find('[data-testid="terminal_performance"]').exists()).toBe(false);
-  expect(wrapper.get('[data-testid="terminal_view_log"]').attributes('aria-pressed')).toBe('true');
-  expect(FakeEventSource.last!.url).toBe('api/terminal/log');
+  expect(wrapper.get('[data-testid="terminal_view_console"]').attributes('aria-pressed')).toBe(
+    'true',
+  );
+  expect(FakeEventSource.last!.closed).toBe(true);
 
   tracing = true;
   window.dispatchEvent(new Event('focus'));
@@ -175,4 +177,27 @@ it('shows settings failures outside the modal', async () => {
   await flushPromises();
   expect(wrapper.get('[role="alert"]').text()).toBe('offline');
   wrapper.unmount();
+});
+
+it('leaves the performance view as soon as its journal shows the tracing stopping', async () => {
+  vi.useFakeTimers();
+  const wrapper = mount(App, { attachTo: document.body });
+  await flushPromises();
+  await wrapper.get('[data-testid="terminal_view_log"]').trigger('click');
+  await wrapper.get('[data-testid="terminal_view_performance"]').trigger('click');
+  const performance = FakeEventSource.last!;
+  performance.connect();
+
+  tracing = false;
+  performance.print('Stopping nas-os-trace.service');
+  performance.print('Stopped nas-os-trace.service');
+  vi.mocked(request).mockClear();
+  await vi.advanceTimersByTimeAsync(1000);
+  await flushPromises();
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request).toHaveBeenCalledWith('/terminal/performance');
+  expect(wrapper.get('[data-testid="terminal_view_log"]').attributes('aria-pressed')).toBe('true');
+  expect(FakeEventSource.last!.url).toBe('api/terminal/log');
+  wrapper.unmount();
+  vi.useRealTimers();
 });

@@ -148,8 +148,31 @@ describe('interactive terminal store', () => {
     expect(terminal.logSource).toBe('performance');
     expect(terminal.log).toEqual([]);
     performance.print('alert cpu on smbd, 95% against 80%');
+    expect(request).not.toHaveBeenCalled();
     terminal.followLog();
     expect(FakeEventSource.last?.url).toBe('api/terminal/performance-log');
     expect(terminal.log).toHaveLength(1);
+  });
+
+  it('checks the tracing once a second after new lines of its journal, never after leaving it', async () => {
+    vi.useFakeTimers();
+    const terminal = useTerminalStore();
+    terminal.followLog('system');
+    FakeEventSource.last!.print('system line');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(request).not.toHaveBeenCalled();
+
+    terminal.followLog('performance');
+    FakeEventSource.last!.print('Stopping nas-os-trace.service');
+    FakeEventSource.last!.print('Stopped nas-os-trace.service');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenLastCalledWith('/terminal/performance');
+
+    FakeEventSource.last!.print('performance tracing stopped');
+    terminal.stopLog();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(request).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });

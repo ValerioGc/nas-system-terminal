@@ -53,3 +53,9 @@ it('shows every line as text, including markup, without executing it', () => {
 
   expect(wrapper.findAll('.terminal_output')).toHaveLength(1);
 });
+
+it('lets its lines be selected and copied, unlike the rest of the interface', () => {
+  const wrapper = panel([{ text: 'line' }]);
+
+  expect(wrapper.get('[role="log"]').classes()).toContain('nas_selectable');
+});
