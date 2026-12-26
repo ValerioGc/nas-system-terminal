@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.8]
+
+### Fixed
+
+- Go back to the view shown before when the tracing is turned off.
+
+### Changed
+
+- Drop the deprecated config loader of vite.
+- Trim the comments.
+
 ## [0.9.7]
 
 ### Added
