@@ -67,7 +67,7 @@ it('keeps appearance, clearing, reconnection and settings controls', async () =>
     '--terminal-font-size: 14px',
   );
   expect(wrapper.get('section').attributes('style')).toContain(
-    'color-mix(in srgb, var(--surface) 80%, transparent)',
+    'color-mix(in srgb, var(--surface) min(80%, var(--nas-window-opacity, 100%)), transparent)',
   );
   expect(FakeTerminal.last.options.theme).toMatchObject({
     foreground: settings.textColor,

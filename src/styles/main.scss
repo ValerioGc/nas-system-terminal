@@ -19,7 +19,11 @@
   --surface-hover: var(--nas-hover);
   --surface-muted: var(--nas-muted);
   --status-error: var(--nas-error);
-  --app-background: var(--nas-background);
+  --app-background: color-mix(
+    in srgb,
+    var(--nas-background) var(--nas-window-opacity, 100%),
+    transparent
+  );
 }
 html,
 body,

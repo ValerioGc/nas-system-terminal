@@ -73,7 +73,7 @@ const surface = computed(() => {
   const chosen = terminal.settings;
   return chosen
     ? {
-        background: `color-mix(in srgb, var(--surface) ${100 - chosen.transparency}%, transparent)`,
+        background: `color-mix(in srgb, var(--surface) min(${100 - chosen.transparency}%, var(--nas-window-opacity, 100%)), transparent)`,
       }
     : {};
 });
