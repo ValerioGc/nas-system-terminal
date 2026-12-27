@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.9]
+
+### Fixed
+
+- Update @valeriogc/nas-base-app to version 0.9.7 and adjust color-mix usage for improved styling.
+
 ## [0.9.8]
 
 ### Fixed
