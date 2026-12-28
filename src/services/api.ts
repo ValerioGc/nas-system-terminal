@@ -1,7 +1,8 @@
 import { t } from '@/i18n';
+import { reach } from '@/services/reach';
 
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`api${path}`, {
+  const response = await reach(`api${path}`, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...options.headers },
     signal: options.signal ?? AbortSignal.timeout(10000),

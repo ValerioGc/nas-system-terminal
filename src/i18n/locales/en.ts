@@ -1,4 +1,5 @@
 export default {
+  nasUnreachable: 'The NAS does not answer. Check that it is on and connected to the network.',
   close: 'Close',
   save: 'Save',
   requestFailed: 'Unable to complete the request.',
