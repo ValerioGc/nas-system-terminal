@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.10]
+
+### Added
+
+- Add reach function for improved error handling and localize NAS unreachable messages.
+
 ## [0.9.9]
 
 ### Fixed
