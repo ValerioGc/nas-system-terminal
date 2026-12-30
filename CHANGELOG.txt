@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.11]
+
+### Fixed
+
+- Update @valeriogc/nas-base-app to version 0.9.8 and enhance terminal history handling.
+
 ## [0.9.10]
 
 ### Added
