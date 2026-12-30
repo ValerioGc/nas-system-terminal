@@ -18,6 +18,7 @@ use std::{
         unix::process::CommandExt,
     },
     process::{Command, Stdio},
+    time::Duration,
 };
 use tokio::{
     io::{unix::AsyncFd, AsyncReadExt, AsyncWriteExt},
@@ -25,6 +26,8 @@ use tokio::{
 };
 
 const MAX_INPUT: usize = 65536;
+/// How long a shell whose window closed may take to save its history.
+const HANGUP_WAIT: Duration = Duration::from_secs(2);
 nix::ioctl_write_int_bad!(controlling_terminal, nix::libc::TIOCSCTTY);
 nix::ioctl_write_ptr_bad!(set_size, nix::libc::TIOCSWINSZ, Winsize);
 
@@ -179,7 +182,7 @@ async fn input(pty: &AsyncFd<File>, mut socket: tokio::net::unix::OwnedReadHalf)
 async fn output(
     pty: &AsyncFd<File>,
     mut socket: tokio::net::unix::OwnedWriteHalf,
-    mut shell: tokio::process::Child,
+    shell: &mut tokio::process::Child,
 ) -> io::Result<()> {
     let mut buffer = [0; 8192];
     let mut exited = false;
@@ -211,16 +214,21 @@ async fn output(
 async fn session(
     pty: File,
     socket: std::os::unix::net::UnixStream,
-    shell: tokio::process::Child,
+    mut shell: tokio::process::Child,
 ) -> io::Result<()> {
     socket.set_nonblocking(true)?;
     let (read, write) = UnixStream::from_std(socket)?.into_split();
     // SAFETY: the `AsyncFd` owns the pty file, so its descriptor stays open until it is dropped.
     let pty = unsafe { AsyncFd::register(pty) }?;
-    tokio::select! {
+    let result = tokio::select! {
         result = input(&pty, read) => result,
-        result = output(&pty, write, shell) => result,
-    }
+        result = output(&pty, write, &mut shell) => result,
+    };
+
+    // Closing the pty hangs the shell up, and bash saves its history before it ends.
+    drop(pty);
+    let _ = tokio::time::timeout(HANGUP_WAIT, shell.wait()).await;
+    result
 }
 
 pub fn worker() -> io::Result<()> {
